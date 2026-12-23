@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"testing"
@@ -273,7 +274,8 @@ func TestDir_filesAreRFC9934(t *testing.T) {
 }
 
 // TestDir_interruptedSave stops a Save after a Rotate after each file,
-// and checks that Load finishes the rotation without losing a key a client may use.
+// and checks that Load finishes the rotation without losing a key a client may use,
+// without writing, and that saving its result completes the directory.
 func TestDir_interruptedSave(t *testing.T) {
 	for written := range 3 {
 		t.Run(Slot(written).String(), func(t *testing.T) {
@@ -300,6 +302,7 @@ func TestDir_interruptedSave(t *testing.T) {
 			}
 
 			now := start.Add(DefaultPolicy.RotateEvery + time.Hour)
+			before := readDir(t, d)
 
 			got, err := d.Load(now)
 			if err != nil {
@@ -320,6 +323,15 @@ func TestDir_interruptedSave(t *testing.T) {
 
 			if !got.RotatedAt().Equal(now) {
 				t.Errorf("RotatedAt: got %v, want the load time %v", got.RotatedAt(), now)
+			}
+
+			// Servers may call Load while the rotator saves: Load must not write.
+			if after := readDir(t, d); !maps.Equal(after, before) {
+				t.Error("Load changed the directory")
+			}
+
+			if err := d.Save(got); err != nil {
+				t.Fatal(err)
 			}
 
 			again, err := d.Load(now.Add(time.Hour))
@@ -356,6 +368,29 @@ func TestDir_mismatchedFiles(t *testing.T) {
 	if _, err := d.Load(start); err == nil {
 		t.Error("Load accepted a current.pem from another keyring")
 	}
+}
+
+// readDir returns the content of each file in d.
+func readDir(t *testing.T, d Dir) map[string]string {
+	t.Helper()
+
+	entries, err := os.ReadDir(d.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	files := make(map[string]string, len(entries))
+
+	for _, e := range entries {
+		data, err := os.ReadFile(filepath.Join(d.Path, e.Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		files[e.Name()] = string(data)
+	}
+
+	return files
 }
 
 func snapshot(r *Keyring) [3]*Key {

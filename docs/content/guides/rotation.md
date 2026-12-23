@@ -92,8 +92,9 @@ The names never change: configure the server once.
 For Traefik, `current.pem` goes in `echKeys`, the two others in `echDecryptOnlyKeys`.
 
 Each file is replaced atomically.
-If a save stops halfway, `Dir.Load` finishes the rotation and counts the period from the load,
-so the next rotation still waits for the servers.
+If a save stops halfway, `Dir.Load` returns the finished rotation and counts the period from the load,
+so the next rotation still waits for the servers. Save it to complete the files.
+`Dir.Load` never writes, so a server can load the keyring while another process saves it.
 
 ## Automation
 

@@ -40,7 +40,7 @@ func (d Dir) File(s Slot) string {
 //
 // Each file is replaced atomically, in that order, so an interrupted Save after a Rotate
 // only overwrites a key that is retiring or already copied to the slot before:
-// no key that a client may use is lost, and Load finishes the rotation.
+// no key that a client may use is lost, and Load returns the finished rotation.
 func (d Dir) Save(r *Keyring) error {
 	if err := os.MkdirAll(d.Path, 0o700); err != nil {
 		return fmt.Errorf("gechko: create key directory: %w", err)
@@ -71,8 +71,10 @@ func (d Dir) Save(r *Keyring) error {
 
 // Load reads the keyring written by Save.
 //
-// If a Save after a Rotate was interrupted, Load finishes the rotation, saves it, and sets its time to now:
+// Load never writes, so servers may call it while another process saves.
+// If a Save after a Rotate was interrupted, Load returns the finished rotation with its time set to now:
 // the servers may have loaded the new files late, so the next rotation waits a full period.
+// Save the returned keyring to complete the directory.
 // Load returns an error that wraps fs.ErrNotExist only when the directory has no state.json yet.
 func (d Dir) Load(now time.Time) (*Keyring, error) {
 	data, err := os.ReadFile(filepath.Join(d.Path, stateFile))
@@ -139,10 +141,6 @@ func (d Dir) Load(now time.Time) (*Keyring, error) {
 
 	r.keys[Next] = next
 	r.rotatedAt = now
-
-	if err := d.Save(r); err != nil {
-		return nil, err
-	}
 
 	return r, nil
 }
