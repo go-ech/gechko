@@ -227,6 +227,25 @@ func TestDir_loadEmpty(t *testing.T) {
 	}
 }
 
+// TestDir_loadMissingKey runs the guide's "create a keyring if there is none" code
+// on a keyring with a missing PEM file, and checks that it does not replace the keys in use.
+func TestDir_loadMissingKey(t *testing.T) {
+	d := Dir{Path: t.TempDir()}
+
+	if err := d.Save(newKeyring(t)); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.Remove(d.File(Previous)); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := d.Load(start)
+	if err == nil || errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("got %v, want an error that does not wrap fs.ErrNotExist", err)
+	}
+}
+
 // TestDir_filesAreRFC9934 reads the files the way a file-loading server does.
 func TestDir_filesAreRFC9934(t *testing.T) {
 	d := Dir{Path: t.TempDir()}

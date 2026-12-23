@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"time"
@@ -72,7 +73,7 @@ func (d Dir) Save(r *Keyring) error {
 //
 // If a Save after a Rotate was interrupted, Load finishes the rotation, saves it, and sets its time to now:
 // the servers may have loaded the new files late, so the next rotation waits a full period.
-// Load returns an error that wraps fs.ErrNotExist when the directory has no keyring yet.
+// Load returns an error that wraps fs.ErrNotExist only when the directory has no state.json yet.
 func (d Dir) Load(now time.Time) (*Keyring, error) {
 	data, err := os.ReadFile(filepath.Join(d.Path, stateFile))
 	if err != nil {
@@ -148,6 +149,11 @@ func (d Dir) Load(now time.Time) (*Keyring, error) {
 
 func (d Dir) loadKey(s Slot) (*Key, error) {
 	data, err := os.ReadFile(d.File(s))
+	if errors.Is(err, fs.ErrNotExist) {
+		// Not fs.ErrNotExist: the keyring exists, and a caller that creates one would replace its keys.
+		return nil, fmt.Errorf("gechko: %s is missing but %s exists", d.File(s), stateFile)
+	}
+
 	if err != nil {
 		return nil, fmt.Errorf("gechko: read %s key: %w", s, err)
 	}
