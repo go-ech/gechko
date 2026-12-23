@@ -23,10 +23,12 @@ gechko does this part, for any Go server: `net/http`, a reverse proxy, a Kuberne
 - Key generation with the standard library only (`crypto/hpke`, X25519, HKDF-SHA256, AES-128-GCM)
 - Keys ready for `tls.Config.EncryptedClientHelloKeys`
 - [RFC 9934](https://www.rfc-editor.org/info/rfc9934) PEM files: `Key.MarshalPEM` writes one, `ParsePEM` reads one
+- Key rotation: `Keyring` keeps a previous, a current, and a next key, so no client loses ECH while DNS caches expire,
+  and `Dir` stores them as PEM files with fixed names for servers that load keys from files
 
 Planned:
 
-- Key rotation with a grace period for the keys still in DNS caches
+- A manager that rotates on a schedule and serves the keys to `tls.Config` without restart
 - Shared storage, so several replicas use the same keys
 - Publication in DNS HTTPS records ([RFC 9848](https://www.rfc-editor.org/info/rfc9848)) through DNS providers,
   without touching the other records

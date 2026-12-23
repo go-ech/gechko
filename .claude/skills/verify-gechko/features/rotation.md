@@ -19,4 +19,4 @@ Preconditions: baseline (the server loads `current` with `SendAsRetry: true` and
 
 ## Gotchas
 
-- The automatic rotation manager does not exist yet: this recipe checks the key states a user sets by hand. Extend it when the manager lands.
+- This recipe checks the key states a user sets by hand. The keyring, which sets them, is in [keyring.md](keyring.md).

@@ -23,7 +23,18 @@ else
 	echo "FAIL $addr is not owned by $pid"; ok=0
 fi
 
-for f in ca.pem current.b64 retired.b64 removed.b64; do
+mode="$(cat "$run_dir/mode" 2>/dev/null || echo baseline)"
+files="ca.pem current.b64 retired.b64 removed.b64"
+if [ "$mode" = keyring ]; then
+	files="ca.pem current.b64 upcoming.b64 keys/previous.pem keys/current.pem keys/next.pem keys/state.json"
+	if grep -q '^loaded ' "$run_dir/server.log" && ! grep -q 'load:' "$run_dir/server.log"; then
+		echo "ok   server loaded the key files: $(grep '^loaded ' "$run_dir/server.log" | tail -1)"
+	else
+		echo "FAIL server did not load the key files (see server.log)"; ok=0
+	fi
+fi
+
+for f in $files; do
 	[ -s "$run_dir/$f" ] && echo "ok   $f" || { echo "FAIL missing $f"; ok=0; }
 done
 

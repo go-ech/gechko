@@ -7,6 +7,7 @@ This directory is the maintained source for verifying what gechko users rely on.
 - Launch with `eval "$(.claude/skills/verify-gechko/bin/launch.sh)"` from the repository root.
 - `bin/doctor.sh "$RUN_DIR"` prints `HEALTHY`.
 - The run directory holds `current.b64`, `retired.b64`, `removed.b64`, `ca.pem`, and `addr`, written by this run's server.
+- [keyring.md](keyring.md) needs its own instance: `launch.sh keyring`. The baseline keys do not exist in that mode.
 
 ## Driving conventions
 
@@ -27,5 +28,6 @@ This directory is the maintained source for verifying what gechko users rely on.
 | Key generation and ECH handshake | [key-generation.md](key-generation.md) | `GenerateKey`, `Key.TLSKey` |
 | Published value encoding | [config-encoding.md](config-encoding.md) | `MarshalConfigList`, `ParseConfigList`, `ParseConfig`, `Config.Marshal` |
 | Rotation: retired key | [rotation.md](rotation.md) | `Key.TLSKey(false)` |
+| Keyring rotation with key files | [keyring.md](keyring.md) | `Dir.Load`, `NewKeyring`, `Keyring.Rotate`, `Dir.Save`, `Keyring.ConfigList`, `ParsePEM` |
 | Retry after key removal | [retry.md](retry.md) | current key with `SendAsRetry: true` |
 | Documentation site | [docs-site.md](docs-site.md) | `docs/` Hugo site |

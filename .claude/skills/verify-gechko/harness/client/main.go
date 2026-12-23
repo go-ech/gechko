@@ -1,7 +1,10 @@
 // Command client drives the verification server as an ECH client, and inspects published values.
 //
-//	client connect -dir RUN_DIR -config current|retired|removed [-name inner.example.test]
-//	client inspect -dir RUN_DIR -config current|retired|removed
+//	client connect -dir RUN_DIR -config NAME [-name inner.example.test]
+//	client inspect -dir RUN_DIR -config NAME
+//
+// NAME is a published value in RUN_DIR/NAME.b64: current, retired, or removed,
+// or in keyring mode ring-N and upcoming. A rejection is compared with current.b64.
 //
 // It prints one JSON object. The exit code is 0 when the JSON was produced, even for a rejected handshake.
 package main
@@ -32,7 +35,7 @@ func main() {
 
 	fs := flag.NewFlagSet(os.Args[1], flag.ExitOnError)
 	dir := fs.String("dir", "", "run directory")
-	config := fs.String("config", "current", "published value to use: current, retired, or removed")
+	config := fs.String("config", "current", "published value to use: the NAME of RUN_DIR/NAME.b64")
 	name := fs.String("name", "inner.example.test", "inner server name")
 	_ = fs.Parse(os.Args[2:])
 
