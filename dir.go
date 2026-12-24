@@ -110,36 +110,32 @@ func (d Dir) Load(now time.Time) (*Keyring, error) {
 	// A Save after a Rotate stopped before state.json. It writes previous.pem first,
 	// so previous.pem already holds the old current key, and each later file holds
 	// either the key of state.json or the key the rotation moved into its slot.
-	var next *Key
+	var current, next *Key
 
 	switch {
 	case !holds(Previous, Current):
 		return nil, fmt.Errorf("gechko: the key files of %s do not match %s", d.Path, stateFile)
 	case holds(Current, Current) && holds(Next, Next):
-		// Stopped after previous.pem.
+		// Stopped after previous.pem: next.pem still holds the key that becomes current.
+		current = files[Next]
 	case holds(Current, Next) && holds(Next, Next):
 		// Stopped after current.pem.
+		current = files[Current]
 	case holds(Current, Next) && !holds(Next, Current) && !holds(Next, Previous):
 		// Stopped after next.pem: keep the new key.
-		next = files[Next]
+		current, next = files[Current], files[Next]
 	default:
 		return nil, fmt.Errorf("gechko: the key files of %s do not match %s", d.Path, stateFile)
 	}
 
-	r.keys = [3]*Key{files[Previous], nil, nil}
-	if holds(Current, Next) {
-		r.keys[Current] = files[Current]
-	} else {
-		r.keys[Current] = files[Next]
-	}
+	r.keys = [3]*Key{files[Previous], current, next}
 
 	if next == nil {
-		if next, err = r.newKey(); err != nil {
+		if r.keys[Next], err = r.newKey(); err != nil {
 			return nil, err
 		}
 	}
 
-	r.keys[Next] = next
 	r.rotatedAt = now
 
 	return r, nil
