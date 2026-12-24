@@ -5,7 +5,12 @@ import (
 	"crypto/hpke"
 	"crypto/tls"
 	"fmt"
+	"regexp"
 )
+
+// clientPublicName matches the public names that crypto/tls clients accept: two labels or more.
+// A client given only configs with another name fails the handshake.
+var clientPublicName = regexp.MustCompile(`^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$`)
 
 // Key is an ECH key: an ECHConfig and its HPKE private key.
 type Key struct {
@@ -20,8 +25,15 @@ type Key struct {
 // with the cipher suite that every ECH implementation supports (RFC 9849, section 9):
 // HKDF-SHA256 and AES-128-GCM.
 //
+// publicName must have two labels or more, and at most 253 bytes, as crypto/tls clients require:
+// a single label such as "localhost" is refused.
+//
 // The caller chooses id: it must be unique among the keys a server accepts.
 func GenerateKey(id uint8, publicName string) (*Key, error) {
+	if len(publicName) > 253 || !clientPublicName.MatchString(publicName) {
+		return nil, fmt.Errorf("gechko: public name %q is not accepted by TLS clients", publicName)
+	}
+
 	kem := hpke.DHKEM(ecdh.X25519())
 
 	priv, err := kem.GenerateKey()

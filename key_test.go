@@ -11,6 +11,7 @@ import (
 	"errors"
 	"math/big"
 	"net"
+	"strings"
 	"testing"
 	"time"
 )
@@ -73,6 +74,25 @@ func TestGenerateKey_handshake(t *testing.T) {
 
 	if !state.ECHAccepted {
 		t.Error("ECH was not accepted")
+	}
+}
+
+func TestGenerateKey_publicName(t *testing.T) {
+	testCases := map[string]bool{
+		"public.example.com":             true,
+		"a.b":                            true,
+		"localhost":                      false,
+		"example":                        false,
+		"":                               false,
+		strings.Repeat("a.", 126) + "a":  true,
+		strings.Repeat("a.", 126) + "ab": false,
+	}
+
+	for name, valid := range testCases {
+		_, err := GenerateKey(1, name)
+		if got := err == nil; got != valid {
+			t.Errorf("GenerateKey(%q): err = %v, want valid %v", name, err, valid)
+		}
 	}
 }
 
