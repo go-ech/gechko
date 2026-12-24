@@ -158,9 +158,7 @@ func (r *Keyring) newKey() (*Key, error) {
 
 	for {
 		var b [1]byte
-		if _, err := rand.Read(b[:]); err != nil {
-			return nil, fmt.Errorf("gechko: choose config id: %w", err)
-		}
+		rand.Read(b[:])
 
 		if !used[b[0]] {
 			return GenerateKey(b[0], r.publicName)
