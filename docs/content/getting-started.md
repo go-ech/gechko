@@ -22,6 +22,7 @@ ECH uses two server names:
 - the **inner name**: the real site, `www.example.com`. It is encrypted.
 - the **public name**: the name visible on the network, `public.example.com`.
   Use one public name for many sites: the more sites share it, the less it tells an observer.
+  It needs two labels or more: TLS clients reject a name like `localhost`, so `GenerateKey` refuses it.
 
 The server needs a certificate for the public name.
 When a client has an old or wrong key, the server cannot decrypt the inner name:
